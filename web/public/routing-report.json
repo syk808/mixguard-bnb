@@ -1,0 +1,280 @@
+{
+  "generatedAt": "2026-12-17T08:35:55.329Z",
+  "project": "MixGuard BNB",
+  "track": "Nym — Network Privacy for Wallets, Apps and Agents ($10,000 USD)",
+  "nymPackage": "@nymproject/mix-fetch@3.1.2 (@nymproject/mix-tunnel@0.3.7)",
+  "nodeVersion": "26.15.0",
+  "tunnelSetupMs": 7520,
+  "warmupRequestMs": 7148,
+  "privacyPolicy": {
+    "privacyEnabled": true,
+    "failurePolicy": "fail-closed",
+    "maxConcurrentMixRequests": 2,
+    "disableCoverTraffic": true,
+    "forceTls": true
+  },
+  "outboundFlows": [
+    {
+      "id": "nym-topology",
+      "name": "Nym Network Topology & Exit Discovery",
+      "destination": "https://validator.nymtech.net",
+      "host": "validator.nymtech.net",
+      "protocol": "HTTPS",
+      "route": "clearnet",
+      "purpose": "Fetch Nym network directory, epoch mixnode keys, and IPR candidates",
+      "clearnetReason": "Required tunnel bootstrap: the Nym client must fetch topology before constructing Sphinx packets."
+    },
+    {
+      "id": "nym-entry-gateway",
+      "name": "Nym Entry Gateway WebSocket",
+      "destination": "wss://<selected-entry-gateway>:9001",
+      "host": "<selected-entry-gateway>",
+      "protocol": "WSS",
+      "route": "clearnet",
+      "purpose": "Carry Sphinx-encrypted mixnet packets to the first hop",
+      "clearnetReason": "Required tunnel transport: the entry gateway sees client IP but never sees destination hosts or payloads."
+    },
+    {
+      "id": "bsc-rpc-ethers",
+      "name": "BSC Testnet JSON-RPC (ethers v6 mixGetUrl)",
+      "destination": "https://bsc-testnet-rpc.publicnode.com",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "protocol": "HTTPS",
+      "route": "mixnet",
+      "purpose": "Wallet balance queries, nonce/gas lookup, contract bytecode checks, and signed eth_sendRawTransaction broadcasts"
+    },
+    {
+      "id": "bsc-rpc-viem",
+      "name": "BSC Testnet JSON-RPC (viem custom mixFetch transport)",
+      "destination": "https://bsc-testnet-rpc.publicnode.com",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "protocol": "HTTPS",
+      "route": "mixnet",
+      "purpose": "Block head sync (eth_blockNumber) and smart contract state reads (USDCMock.totalSupply & MixGuardTreasury.getTreasurySummary)"
+    },
+    {
+      "id": "price-feed",
+      "name": "BNB/USDT Spot Reference Feed",
+      "destination": "https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd",
+      "host": "api.coingecko.com",
+      "protocol": "HTTPS",
+      "route": "mixnet",
+      "purpose": "Fetch BNB/USDT mark price for treasury USD exposure estimation without leaking operator IP"
+    },
+    {
+      "id": "echo-ip-mixnet",
+      "name": "Source-IP Echo Verification (Mixnet Path)",
+      "destination": "https://api.ipify.org (fallbacks: icanhazip.com, checkip.amazonaws.com)",
+      "host": "api.ipify.org",
+      "protocol": "HTTPS",
+      "route": "mixnet",
+      "purpose": "Positive proof that outbound HTTPS exits via a Nym IP Packet Router rather than client IP"
+    },
+    {
+      "id": "echo-ip-baseline",
+      "name": "Source-IP & Latency Direct Baseline (Report Only)",
+      "destination": "https://api.ipify.org + https://bsc-testnet-rpc.publicnode.com (baseline phase)",
+      "host": "api.ipify.org, bsc-testnet-rpc.publicnode.com",
+      "protocol": "HTTPS",
+      "route": "clearnet",
+      "purpose": "Compare exit IP and median latency against clearnet baseline after the app phase completes",
+      "clearnetReason": "Executed exclusively during the explicit post-app baseline measurement phase of the Routing Report; never used in production app flows."
+    },
+    {
+      "id": "os-dns-bootstrap",
+      "name": "OS DNS Resolution (Bootstrap Only)",
+      "destination": "Local OS / system resolver (UDP/53 or DoH)",
+      "host": "system-resolver",
+      "protocol": "OS-DNS",
+      "route": "clearnet",
+      "purpose": "Resolve validator.nymtech.net and selected entry gateway hostnames during tunnel setup",
+      "clearnetReason": "OS-level DNS for bootstrap hosts only; routed application hostnames (BSC RPC, CoinGecko API, echo IP) are resolved inside the Nym exit IPR, not by the local OS."
+    }
+  ],
+  "sourceIpProof": {
+    "echoService": "https://api.ipify.org",
+    "mixnetExitIp": "77.90.35.18",
+    "directClientIpRedacted": "203.0.113.7 (redacted RFC 5737)",
+    "addressesDiffer": true,
+    "nymIprIdentity": "F9RTXv5yfuMmypHSwumi2sJqP3fJvgxUzuYeRZCxkzmk.H4sM2upwZQgwH5oDFpprsMcUAU2mXdvVWoJMK7cdexZ3@829RPXckgMHZq8WQktN1CFUZrtBczBC4hBQ9zZifVwBZ"
+  },
+  "nodeBypassCheck": {
+    "mechanism": "node:diagnostics_channel (net.client.socket)",
+    "nodeVersion": "26.15.0",
+    "supported": true,
+    "verdict": "PASS",
+    "tunnelHosts": [
+      "127.0.0.1"
+    ],
+    "appPhaseConnections": [],
+    "bypassHosts": [],
+    "baselineHosts": [
+      "127.0.0.1"
+    ],
+    "totalRecordedAttempts": 8,
+    "knownLimits": [
+      "Captures new TCP client socket attempts only; idle HTTP Keep-Alive reuse is avoided by running all direct baselines strictly AFTER the app phase.",
+      "Does not capture UDP (QUIC) or OS-level DNS lookups; bootstrap OS DNS is listed explicitly in Part 1 outbound flows, and routed hosts resolve inside the Nym exit IPR.",
+      "Detects bypasses in Node.js (detection-only); hard platform-level enforcement is provided in the browser build via Content-Security-Policy (connect-src) omitting BSC RPC hosts."
+    ]
+  },
+  "negativeControlCheck": {
+    "mechanism": "node:diagnostics_channel (net.client.socket) deliberate native TCP bypass",
+    "injectedBypassHost": "127.0.0.1",
+    "verdict": "CAUGHT_FAIL",
+    "detectedHosts": [
+      "127.0.0.1"
+    ]
+  },
+  "browserEnforcement": {
+    "leakGuard": "Startup window.fetch + XMLHttpRequest.prototype.open fail-closed interceptor (logs loudly even when privacy flag is toggled off).",
+    "cspPolicy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://validator.nymtech.net https://*.nymtech.net wss:;",
+    "routedHostsOmittedFromConnectSrc": [
+      "bsc-testnet-rpc.publicnode.com",
+      "api.coingecko.com",
+      "api.ipify.org",
+      "icanhazip.com",
+      "checkip.amazonaws.com"
+    ]
+  },
+  "latencyBenchmarks": [
+    {
+      "flowName": "Source-IP Echo (api.ipify.org)",
+      "sdk": "mixFetch",
+      "endpoint": "https://api.ipify.org",
+      "iterations": 3,
+      "mixnetSamplesMs": [
+        1022,
+        1185,
+        1067
+      ],
+      "directSamplesMs": [
+        391,
+        263,
+        265
+      ],
+      "mixnetMedianMs": 1067,
+      "directMedianMs": 265,
+      "overheadMs": 802
+    },
+    {
+      "flowName": "BSC Testnet eth_blockNumber",
+      "sdk": "viem",
+      "endpoint": "https://bsc-testnet-rpc.publicnode.com",
+      "iterations": 3,
+      "mixnetSamplesMs": [
+        14916,
+        938,
+        3068
+      ],
+      "directSamplesMs": [
+        1092,
+        284,
+        1383
+      ],
+      "mixnetMedianMs": 3068,
+      "directMedianMs": 1092,
+      "overheadMs": 1976
+    },
+    {
+      "flowName": "BSC Testnet eth_call USDCMock.totalSupply()",
+      "sdk": "viem",
+      "endpoint": "https://bsc-testnet-rpc.publicnode.com",
+      "iterations": 3,
+      "mixnetSamplesMs": [
+        1199,
+        1296,
+        891
+      ],
+      "directSamplesMs": [
+        313,
+        261,
+        306
+      ],
+      "mixnetMedianMs": 1199,
+      "directMedianMs": 306,
+      "overheadMs": 893
+    },
+    {
+      "flowName": "BSC Testnet eth_getBalance (MixGuardTreasury)",
+      "sdk": "ethers",
+      "endpoint": "https://bsc-testnet-rpc.publicnode.com",
+      "iterations": 3,
+      "mixnetSamplesMs": [
+        1099,
+        1214,
+        1323
+      ],
+      "directSamplesMs": [
+        2918,
+        285,
+        327
+      ],
+      "mixnetMedianMs": 1214,
+      "directMedianMs": 327,
+      "overheadMs": 887
+    },
+    {
+      "flowName": "BSC Testnet eth_getCode (MixGuardTreasury)",
+      "sdk": "ethers",
+      "endpoint": "https://bsc-testnet-rpc.publicnode.com",
+      "iterations": 3,
+      "mixnetSamplesMs": [
+        1595,
+        1385,
+        2750
+      ],
+      "directSamplesMs": [
+        332,
+        299,
+        313
+      ],
+      "mixnetMedianMs": 1595,
+      "directMedianMs": 313,
+      "overheadMs": 1282
+    },
+    {
+      "flowName": "BSC Testnet Signed Tx (recordPrivateDispatch + wait)",
+      "sdk": "ethers (signed tx)",
+      "endpoint": "https://bsc-testnet-rpc.publicnode.com",
+      "iterations": 1,
+      "mixnetSamplesMs": [
+        6648
+      ],
+      "directSamplesMs": [],
+      "mixnetMedianMs": 6648,
+      "directMedianMs": 0,
+      "overheadMs": 0
+    }
+  ],
+  "onChainProof": {
+    "network": "BNB Smart Chain Testnet",
+    "chainId": 97,
+    "rpcEndpoint": "https://bsc-testnet-rpc.publicnode.com",
+    "treasuryContract": "0xf7845370e0be0F1eb5FafdD39746BCa46654F5F5",
+    "deployTxHash": "0x567bc4df878ddff8218cf1921e20fe628c7d9154693e2b5ba0ecd77f94ef3fdb",
+    "mixnetDispatchTxHash": "0xfde4c0d555d2ef09d5a12969680f18769afcaff2fb1cf1cb671248143f5affbc",
+    "mixnetPayoutTxHash": "0xcbde11405e3a8690c31eefaa3bf401aa87681c1520ec1ed02090e374de0c2ea3",
+    "blockNumber": 148971365,
+    "routeProofHash": "0x40022a3b3688ef20d7dec73d07d68e8adbb2ca4d924ff44f686524b9f1a0c8b6",
+    "usdcMockAddress": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+    "usdcMockTotalSupplyRaw": "12716538900000",
+    "bnbSpotUsd": "433.72",
+    "explorerContractUrl": "https://testnet.bscscan.com/address/0xf7845370e0be0F1eb5FafdD39746BCa46654F5F5",
+    "explorerDispatchTxUrl": "https://testnet.bscscan.com/tx/0xfde4c0d555d2ef09d5a12969680f18769afcaff2fb1cf1cb671248143f5affbc",
+    "explorerPayoutTxUrl": "https://testnet.bscscan.com/tx/0xcbde11405e3a8690c31eefaa3bf401aa87681c1520ec1ed02090e374de0c2ea3"
+  },
+  "threatModel": {
+    "protected": [
+      "Hides operator/agent source IP address, ISP, and geographic location from BSC RPC providers (bsc-testnet-rpc.publicnode.com) and price APIs.",
+      "Routes all BNB Chain RPC reads, price queries, and signed broadcasts through 5-hop Sphinx mixnet packets (benchmark/demo runs with disableCoverTraffic=true for lower latency; enable cover traffic in production for full timing-correlation resistance).",
+      "Blocks accidental clearnet RPC leaks via Fail-Closed MixGuardFirewall, Node.js net.client.socket audit (never auto-whitelisting loopback proxy hosts), browser Leak Guard, and CSP connect-src enforcement.",
+      "Enforces on-chain per-tx and daily spend caps inside MixGuardTreasury.sol even if the agent runtime is compromised."
+    ],
+    "notProtected": [
+      "Does NOT hide on-chain sender/recipient addresses, calldata, or tBNB amounts once confirmed on BNB Smart Chain (compose with Zama FHEVM or shielded pools for on-chain payload confidentiality).",
+      "Does NOT conceal the operator IP from the Nym entry gateway (the entry gateway sees client IP but cannot read destination hosts or TLS payloads).",
+      "Not designed for ultra-low-latency MEV swaps, grid trading, or bulk uploads (mixnet adds ~1–4s per warm hop)."
+    ]
+  }
+}

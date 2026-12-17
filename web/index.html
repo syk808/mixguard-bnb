@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Strict Nym Browser Enforcement CSP: BSC RPC, CoinGecko, and Echo IP hosts are intentionally OMITTED from connect-src so direct clearnet HTTP/HTTPS requests fail at the browser engine level. Zero third-party font or analytics hosts. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://validator.nymtech.net https://*.nymtech.net wss:;"
+    />
+    <title>MixGuard BNB — Network-Private Treasury &amp; Agent Router on Nym Mixnet</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

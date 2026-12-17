@@ -1,0 +1,11 @@
+{
+  "network": "BNB Smart Chain Testnet",
+  "chainId": 97,
+  "rpcUrl": "https://bsc-testnet-rpc.publicnode.com",
+  "treasuryAddress": "0xf7845370e0be0F1eb5FafdD39746BCa46654F5F5",
+  "deployTxHash": "0x567bc4df878ddff8218cf1921e20fe628c7d9154693e2b5ba0ecd77f94ef3fdb",
+  "maxPerTxWei": "5000000000000000",
+  "dailyCapWei": "20000000000000000",
+  "initialFundingWei": "10000000000000000",
+  "deployedAt": "2026-12-17T08:33:56.453Z"
+}
